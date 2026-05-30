@@ -6,11 +6,13 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).parent / ".env")
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from groq import RateLimitError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
 from models.schema import ChatRequest, ChatResponse
 from services import bim_generator, claude_service, excel_analyzer, session_manager
+from services.llm_config import LLM_CATALOG
 
 app = FastAPI(title="SM Builder API")
 
@@ -22,15 +24,30 @@ app.add_middleware(
 )
 
 
+@app.get("/api/llms")
+def list_llms():
+    return LLM_CATALOG
+
+
 @app.get("/api/sessions")
 def list_sessions():
     return session_manager.list_sessions()
 
 
 @app.post("/api/sessions")
-def create_session(title: str = ""):
-    session_id = session_manager.create_session(title)
+def create_session(title: str = "", llm_id: str = ""):
+    session_id = session_manager.create_session(title, llm_id)
     return {"session_id": session_id}
+
+
+@app.patch("/api/sessions/{session_id}/llm")
+def update_llm(session_id: str, llm_id: str):
+    session = session_manager.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    session["llm_id"] = llm_id
+    session_manager.save(session_id, session)
+    return {"ok": True, "llm_id": llm_id}
 
 
 @app.delete("/api/sessions/{session_id}")
@@ -77,12 +94,21 @@ def chat(session_id: str, req: ChatRequest):
     files = session["files"]
     current_model = session_manager.get_model(session_id)
 
-    reply, model_update = claude_service.chat(
-        history=history,
-        files_analysis=files,
-        new_message=req.message,
-        current_model=current_model,
-    )
+    try:
+        reply, model_update = claude_service.chat(
+            history=history,
+            files_analysis=files,
+            new_message=req.message,
+            current_model=current_model,
+            llm_id=session.get("llm_id", ""),
+        )
+    except RateLimitError as e:
+        msg = str(e)
+        # Extract wait time if present in the error message
+        import re
+        match = re.search(r'in (\d+m\d+s|\d+h\d+m)', msg)
+        wait = f" Riprova tra {match.group(1)}." if match else ""
+        raise HTTPException(status_code=429, detail=f"Limite giornaliero Groq esaurito.{wait}")
 
     session_manager.add_message(session_id, "user", req.message)
     session_manager.add_message(session_id, "assistant", reply)

@@ -22,12 +22,17 @@ def _load(session_id: str) -> dict[str, Any] | None:
 def _save(session_id: str, data: dict[str, Any]) -> None:
     _path(session_id).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
+def save(session_id: str, data: dict[str, Any]) -> None:
+    _save(session_id, data)
 
-def create_session(title: str = "") -> str:
+
+def create_session(title: str = "", llm_id: str = "") -> str:
+    from services.llm_config import DEFAULT_LLM_ID
     session_id = str(uuid.uuid4())
     _save(session_id, {
         "id": session_id,
         "title": title or "Nuova sessione",
+        "llm_id": llm_id or DEFAULT_LLM_ID,
         "created_at": datetime.now().isoformat(),
         "updated_at": datetime.now().isoformat(),
         "history": [],

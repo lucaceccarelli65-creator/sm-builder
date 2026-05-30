@@ -41,8 +41,9 @@ export default function ModelPanel({ model, sessionId }) {
               </div>
               <ul className="col-list">
                 {(t.columns || []).map((c) => (
-                  <li key={c.name}>
-                    {c.isKey ? "🔑 " : ""}{c.name}
+                  <li key={c.name} className={c.derived ? "col-derived" : ""}
+                    title={c.derived ? `⚙️ ${c.derivedNote || "Da aggiungere in Power Query"}` : ""}>
+                    {c.isKey ? "🔑 " : ""}{c.derived ? "⚙️ " : ""}{c.name}
                     <span className="col-type">{c.dataType}</span>
                   </li>
                 ))}

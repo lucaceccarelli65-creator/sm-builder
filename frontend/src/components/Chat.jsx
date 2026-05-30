@@ -36,10 +36,11 @@ export default function Chat({ sessionId, initialHistory, onModelUpdate }) {
       setMessages((prev) => [...prev, { role: "assistant", content: data.reply }]);
       if (data.model_state) onModelUpdate(data.model_state);
     } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: "❌ Errore di comunicazione con il server." },
-      ]);
+      const detail = err?.response?.data?.detail;
+      const msg = err?.response?.status === 429
+        ? `⏳ ${detail || "Limite giornaliero Groq esaurito. Riprova più tardi."}`
+        : "❌ Errore di comunicazione con il server.";
+      setMessages((prev) => [...prev, { role: "assistant", content: msg }]);
     } finally {
       setLoading(false);
     }

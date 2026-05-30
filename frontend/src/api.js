@@ -7,13 +7,22 @@ export async function listSessions() {
   return res.data;
 }
 
-export async function createSession(title = "") {
-  const res = await axios.post(`${BASE}/sessions`, null, { params: { title } });
+export async function listLLMs() {
+  const res = await axios.get(`${BASE}/llms`);
+  return res.data;
+}
+
+export async function createSession(title = "", llmId = "") {
+  const res = await axios.post(`${BASE}/sessions`, null, { params: { title, llm_id: llmId } });
   return res.data.session_id;
 }
 
 export async function deleteSession(sessionId) {
   await axios.delete(`${BASE}/sessions/${sessionId}`);
+}
+
+export async function updateSessionLlm(sessionId, llmId) {
+  await axios.patch(`${BASE}/sessions/${sessionId}/llm`, null, { params: { llm_id: llmId } });
 }
 
 export async function getSession(sessionId) {

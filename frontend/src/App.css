@@ -4,6 +4,10 @@ body {
   font-family: "Segoe UI", system-ui, sans-serif;
   background: #f0f2f5;
   color: #1a1a2e;
+}
+
+/* overflow hidden solo quando l'app è aperta (non nella schermata picker) */
+body:has(.app) {
   height: 100vh;
   overflow: hidden;
 }
@@ -240,6 +244,17 @@ body {
   background: #eef2f8;
   padding: .05em .4em;
   border-radius: 4px;
+}
+
+.col-derived {
+  background: #fff8e1;
+  border-left: 3px solid #f9a825;
+  padding-left: .4rem;
+  cursor: help;
+}
+.col-derived .col-type {
+  background: #fff3cd;
+  color: #e65100;
 }
 
 /* relationships */
@@ -486,10 +501,12 @@ body {
 /* ── Session Picker ── */
 .session-picker {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  height: 100vh;
+  min-height: 100vh;
   background: #f0f2f5;
+  padding: 2rem 1rem;
+  overflow-y: auto;
 }
 
 .picker-box {
@@ -499,6 +516,7 @@ body {
   width: 560px;
   max-width: 95vw;
   box-shadow: 0 4px 24px rgba(0,0,0,.1);
+  align-self: flex-start;
 }
 
 .picker-box h1 {
@@ -591,3 +609,150 @@ body {
   padding: .25rem;
 }
 .delete-btn:hover { opacity: 1; }
+
+.session-llm {
+  font-size: .7rem;
+  color: #6b8cba;
+  font-style: italic;
+}
+
+/* ── Picker wide layout ── */
+.picker-box.wide {
+  width: min(95vw, 980px);
+  padding: 2rem 2.5rem;
+}
+
+.picker-columns {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+}
+
+.picker-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.picker-right {
+  width: 320px;
+  flex-shrink: 0;
+}
+
+/* ── LLM Picker ── */
+.llm-picker h2 {
+  font-size: .8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: #6b8cba;
+  margin-bottom: .3rem;
+}
+
+.llm-picker-sub {
+  font-size: .8rem;
+  color: #999;
+  margin-bottom: .75rem;
+}
+
+.llm-provider-group {
+  margin-bottom: .75rem;
+}
+
+.llm-provider-label {
+  font-size: .72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: #aaa;
+  margin-bottom: .35rem;
+}
+
+.llm-card {
+  border: 1.5px solid #dde3ed;
+  border-radius: 8px;
+  padding: .6rem .8rem;
+  margin-bottom: .35rem;
+  cursor: pointer;
+  transition: border-color .12s, background .12s;
+}
+.llm-card:hover { background: #f5f8ff; border-color: #6b8cba; }
+.llm-card.selected { border-color: #1e3a5f; background: #eef2f8; }
+
+.llm-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: .2rem;
+}
+
+.llm-label {
+  font-size: .88rem;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+
+.llm-cost {
+  font-size: .75rem;
+  font-weight: 700;
+  padding: .1em .5em;
+  border-radius: 10px;
+}
+.llm-cost.free { background: #e8f5e9; color: #2e7d32; }
+.llm-cost.paid { background: #fff3e0; color: #e65100; }
+
+.llm-card-mid {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: .2rem;
+}
+
+.llm-stat {
+  font-size: .75rem;
+  color: #666;
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.stars { font-size: .75rem; }
+.star.on  { color: #f9a825; }
+.star.off { color: #ddd; }
+
+.llm-note {
+  font-size: .75rem;
+  color: #555;
+  margin-bottom: .1rem;
+}
+
+.llm-detail {
+  font-size: .68rem;
+  color: #aaa;
+}
+
+/* ── LLM select in header ── */
+.llm-select {
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.3);
+  border-radius: 6px;
+  padding: .35rem .65rem;
+  font-size: .8rem;
+  cursor: pointer;
+  outline: none;
+  max-width: 260px;
+}
+.llm-select option {
+  background: #1e3a5f;
+  color: #fff;
+}
+.llm-select:hover { background: rgba(255,255,255,.2); }
+
+/* ── LLM badge in header ── */
+.llm-badge {
+  font-size: .75rem;
+  background: rgba(255,255,255,.15);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.3);
+  border-radius: 12px;
+  padding: .2em .7em;
+}
