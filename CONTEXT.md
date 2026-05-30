@@ -76,6 +76,20 @@ sm-builder/
 - Il titolo della sessione viene impostato automaticamente dal primo messaggio dell'utente
 - Le sessioni sopravvivono ai riavvii del backend
 
+## Repository GitHub
+- URL: https://github.com/lucaceccarelli65-creator/sm-builder
+- Branch principale: `main`
+- `.env` e `backend/sessions/` sono in `.gitignore` — non vengono mai committati
+
+### Workflow Git
+```powershell
+# Aprire una PowerShell dove gh/git funzionano (quella usata per gh auth login)
+cd "C:\Users\186511\OneDrive\Documenti\AI\sm-builder"
+git add .
+git commit -m "descrizione modifica"
+git push
+```
+
 ## Avvio in locale
 ```powershell
 # 1. Inserire la GROQ_API_KEY in backend/.env
