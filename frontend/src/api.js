@@ -45,6 +45,16 @@ export async function sendMessage(sessionId, message) {
   return res.data;
 }
 
+export async function getTokenStatus(llmId) {
+  const res = await axios.get(`${BASE}/token-status/${llmId}`);
+  return res.data;
+}
+
+export async function initTokenStatus(llmId) {
+  const res = await axios.post(`${BASE}/token-init/${llmId}`);
+  return res.data;
+}
+
 export function exportUrl(sessionId) {
   return `${BASE}/sessions/${sessionId}/export`;
 }

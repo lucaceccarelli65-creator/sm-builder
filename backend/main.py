@@ -29,6 +29,24 @@ def list_llms():
     return LLM_CATALOG
 
 
+@app.get("/api/token-status/{llm_id:path}")
+def token_status(llm_id: str):
+    from services.token_tracker import status
+    s = status(llm_id)
+    if not s:
+        return {"tracked": False}
+    return s
+
+
+@app.post("/api/token-init/{llm_id:path}")
+def token_init(llm_id: str):
+    from services.token_tracker import init_from_api, status
+    s = init_from_api(llm_id)
+    if not s:
+        return {"tracked": False}
+    return s
+
+
 @app.get("/api/sessions")
 def list_sessions():
     return session_manager.list_sessions()
@@ -95,7 +113,7 @@ def chat(session_id: str, req: ChatRequest):
     current_model = session_manager.get_model(session_id)
 
     try:
-        reply, model_update = claude_service.chat(
+        reply, model_update, estimated_tokens = claude_service.chat(
             history=history,
             files_analysis=files,
             new_message=req.message,
@@ -103,22 +121,57 @@ def chat(session_id: str, req: ChatRequest):
             llm_id=session.get("llm_id", ""),
         )
     except RateLimitError as e:
-        msg = str(e)
-        # Extract wait time if present in the error message
         import re
-        match = re.search(r'in (\d+m\d+s|\d+h\d+m)', msg)
-        wait = f" Riprova tra {match.group(1)}." if match else ""
-        raise HTTPException(status_code=429, detail=f"Limite giornaliero Groq esaurito.{wait}")
+        from datetime import datetime, timedelta
+        from services.token_tracker import record as tk_record, status as tk_status
+        msg = str(e)
+        llm_id = session.get("llm_id", "")
+        print(f"[TOKEN] 429 raw msg (first 300 chars): {msg[:300]}")
+
+        # Extract wait time
+        match = re.search(r'in ((?:(\d+)h)?(?:(\d+)m)?(\d+(?:\.\d+)?)s)', msg)
+        if match:
+            hours = int(match.group(2) or 0)
+            mins  = int(match.group(3) or 0)
+            secs  = float(match.group(4) or 0)
+            total_secs = hours * 3600 + mins * 60 + secs
+            reset_time = datetime.now() + timedelta(seconds=total_secs)
+            wait_str = f"{hours}h {mins}m" if hours else f"{mins}m {int(secs)}s"
+            wait = f" Riprova tra {wait_str} (ore {reset_time.strftime('%H:%M')})."
+        else:
+            wait = ""
+
+        # Mark tokens as fully exhausted (even if a few remain, they're not enough for a call)
+        if llm_id:
+            from services.token_tracker import set_used, DAILY_LIMITS
+            limit = DAILY_LIMITS.get(llm_id, 100_000)
+            set_used(llm_id, limit)
+            print(f"[TOKEN] 429 — marked as fully exhausted ({limit} used)")
+
+        tk = tk_status(llm_id)
+        from fastapi.responses import JSONResponse
+        return JSONResponse(
+            status_code=429,
+            content={
+                "detail": f"Limite giornaliero Groq esaurito.{wait}",
+                "token_status": tk,
+            }
+        )
 
     session_manager.add_message(session_id, "user", req.message)
     session_manager.add_message(session_id, "assistant", reply)
 
+    from services.token_tracker import status as tk_status
+    tk = tk_status(session.get("llm_id", ""))
+
     if model_update:
         merged = _merge_model(current_model, model_update)
         session_manager.update_model(session_id, merged)
-        return ChatResponse(reply=reply, model_state=merged)
+        return ChatResponse(reply=reply, model_state=merged,
+                            estimated_tokens=estimated_tokens, token_status=tk)
 
-    return ChatResponse(reply=reply, model_state=current_model)
+    return ChatResponse(reply=reply, model_state=current_model,
+                        estimated_tokens=estimated_tokens, token_status=tk)
 
 
 @app.get("/api/sessions/{session_id}/model")

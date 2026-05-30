@@ -16,3 +16,5 @@ class ChatResponse(BaseModel):
     model_config = {"protected_namespaces": ()}
     reply: str
     model_state: Optional[dict[str, Any]] = None
+    estimated_tokens: Optional[int] = None
+    token_status: Optional[dict[str, Any]] = None
