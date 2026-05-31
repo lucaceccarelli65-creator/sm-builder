@@ -10,13 +10,13 @@ Web application che guida l'utente nella costruzione di un **modello semantico P
 
 ```powershell
 # Avvia backend (:8000) e frontend (:5173) in due finestre PowerShell separate
-.\start.ps1
+.\start.ps1   # backend: http://localhost:8000 · app: http://localhost:5173
 
 # Solo backend
 cd backend
 python -m uvicorn main:app --port 8000
 
-# Solo frontend
+# Solo frontend (disponibile su http://localhost:5173)
 cd frontend
 npm run dev
 
